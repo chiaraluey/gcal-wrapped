@@ -117,7 +117,7 @@
       <div class="split"><div style="--w:${Math.max(18, pct(mShare))}%;--d:900ms;background:var(--fg);color:var(--bg)">With people</div><div style="--w:${Math.max(18, 100 - pct(mShare))}%;--d:1100ms;background:var(--acc);color:#fff">Just you</div></div>
       <p class="small mt fade" style="--d:1500ms">${num(S.meetN)} with other people, ${num(S.soloN)} just you.${S.meetN ? ` ${pct(S.videoShare)}% of meetings had a video link.` : ''}</p>`);
 
-    const maxM = Math.max(...S.month), quiet = (() => { const lim = S.partial ? new Date(S.endDate).getMonth() - 1 : 11; let q = 0; for (let i = 0; i <= Math.max(0, lim); i++) if (S.month[i] < S.month[q]) q = i; return q; })();
+    const maxM = Math.max(...S.month), quiet = (() => { const lim = S.partial ? new Date(S.endDate).getMonth() - 1 : 11; const m0 = S.startMonth || 0; let q = m0; for (let i = m0; i <= Math.max(m0, lim); i++) if (S.month[i] < S.month[q]) q = i; return q; })();
     add('cream', `<div class="k fade">Busiest month</div><div class="big">${kin(MONTHS[S.busiestMonth], 150)}</div>
       <div class="months">${S.month.map((h, i) => `<div class="${i === S.busiestMonth ? 'hot' : ''}"><i style="--h:${Math.max(2, h / maxM * 100)}%;--i:${i}"></i><span>${MONTHS[i][0]}</span></div>`).join('')}</div>
       <p class="small mt fade" style="--d:1400ms">${num(S.month[S.busiestMonth])} hours in ${MONTHS[S.busiestMonth]}. ${MONTHS[quiet]} was the calm one.</p>`, 7000, 'top');
@@ -448,5 +448,7 @@
   addEventListener('dragover', e => e.preventDefault());
   addEventListener('drop', e => { e.preventDefault(); dragN = 0; document.body.classList.remove('dragging'); if (e.dataTransfer.files.length) readFiles([...e.dataTransfer.files]); });
   if (/[?&]demo/.test(location.search)) $('#demo').click();
+  const src = new URLSearchParams(location.search).get('src');
+  if (src) fetch(src).then(r => r.blob()).then(b => readFiles([new File([b], src.split('/').pop())])).catch(() => showErr('Could not load ' + src));
   window.__wrapped = { Story };
 })();

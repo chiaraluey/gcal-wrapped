@@ -243,6 +243,7 @@
   function prettyName(a) {
     if (a.name && !a.name.includes('@')) return a.name;
     const local = (a.email || a.name || '').split('@')[0];
+    if (/^[a-z]{2,4}\d{1,5}$/i.test(local)) return local.toLowerCase();
     return local.split(/[._\-+]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ') || a.email;
   }
   function detectSelf(cals) {
@@ -300,19 +301,21 @@
       const list = o.organizer ? [...o.attendees, o.organizer] : o.attendees;
       for (const a of list) {
         if (!a.email && !a.name) continue;
-        if (self.has(a.email) || isResource(a)) continue;
+        if (self.has(a.email) || isResource(a) || /no-?reply|calendar-invite|notifications?@|invites?@|bounce|mailer/i.test(a.email || '')) continue;
         const key = a.email || a.name; if (seen.has(key)) continue;
         seen.add(key); out.push({ key, name: prettyName(a), email: a.email });
       }
       return out;
     };
 
-    const declined = [], timed = [], allDay = [];
+    const declined = [], timed = [], allDay = [], dupe = new Set();
     for (const o of inYear) {
+      const dk = o.title.toLowerCase().trim() + '|' + o.start + '|' + o.end;
+      if (dupe.has(dk)) continue; dupe.add(dk);
       if (myStatus(o) === 'DECLINED') { declined.push(o); continue; }
       if (o.allDay) { allDay.push(o); continue; }
       const dur = o.end - o.start;
-      if (dur <= 0 || dur > 16 * 3600000) continue;
+      if (dur <= 0 || dur > 12 * 3600000) continue;
       o.dur = dur; o.people = others(o); o.genre = genreOf(o.title);
       timed.push(o);
     }
@@ -365,11 +368,20 @@
       if (mins === 25 || mins === 50 || mins === 45 || mins === 20) speedy++;
       if (d.getMinutes() === 0) onHour++; else if (d.getMinutes() === 30) onHalf++;
       const sm = minsOfDay(d); starts.push(sm);
-      if (!earliest || sm < earliest.m) earliest = { m: sm, title: o.title, start: o.start };
+      if (sm >= 240 && (!earliest || sm < earliest.m)) earliest = { m: sm, title: o.title, start: o.start };
       let em = minsOfDay(e); if (dayKey(e) !== k) em += 24 * 60;
       if (em <= 30 * 60 && (!latest || em > latest.m)) latest = { m: em, title: o.title, start: o.start };
     }
 
+    // booked time = union of intervals, so overlapping events aren't double-counted
+    const union = evs => { const ev = evs.slice().sort((a, b) => a.start - b.start); let ms = 0, s0 = -1, e0 = -1; for (const o of ev) { if (o.start > e0) { if (e0 > s0) ms += e0 - s0; s0 = o.start; e0 = o.end; } else e0 = Math.max(e0, o.end); } if (e0 > s0) ms += e0 - s0; return ms; };
+    const raw = total; total = 0; month.fill(0); for (const w in weeks) weeks[w] = 0;
+    for (const k in days) {
+      const dd = days[k], u = union(dd.events), d = keyToDate(+k); dd.ms = u; total += u; month[d.getMonth()] += u;
+      const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); weeks[dayKey(mon)] += u;
+    }
+    const sc = total / raw; meetMs *= sc; soloMs *= sc; weekendMs *= sc;
+    for (const g in genres) genres[g].ms *= sc;
     S.totalH = H(total); S.meetH = H(meetMs); S.soloH = H(soloMs); S.meetN = meetN; S.soloN = timed.length - meetN;
     S.weekendShare = weekendMs / total; S.videoShare = meetN ? videoN / meetN : 0; S.recurShare = recurN / timed.length;
     S.month = month.map(H); S.monthN = monthN;
@@ -430,7 +442,10 @@
 
     // meeting-free weekday streak
     let streak = { n: 0 }, cur = 0, curStart = null, freeDays = 0, weekdays = 0;
-    for (let t = new Date(year, 0, 1); t.getTime() < yEnd; t = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)) {
+    const firstT = Math.min(...timed.map(o => o.start)), fd = new Date(firstT);
+    const dataStart = firstT - yStart > 30 * 86400000 ? new Date(fd.getFullYear(), fd.getMonth(), fd.getDate()) : new Date(year, 0, 1);
+    S.dataStart = dataStart.getTime(); S.startMonth = dataStart.getMonth();
+    for (let t = dataStart; t.getTime() < yEnd; t = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)) {
       if (t.getDay() === 0 || t.getDay() === 6) continue;
       weekdays++;
       const dd = days[dayKey(t)];
