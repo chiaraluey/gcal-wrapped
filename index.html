@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendar Wrapped</title>
+<meta name="description" content="Your year in Google Calendar, wrapped. Runs entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="landing">
+  <div class="week" aria-hidden="true"></div>
+  <div class="hero">
+    <div class="eyebrow"><span class="dot"></span> Google Calendar · <span class="yr"></span></div>
+    <h1><span class="l1">Calendar</span><em class="l2">Wrapped</em></h1>
+    <p class="sub">Your year, told by the thing that ran it.</p>
+    <div class="cta">
+      <button id="pick" class="btn primary">Upload your calendar</button>
+      <button id="demo" class="btn ghost">Try a demo</button>
+    </div>
+    <ol class="how">
+      <li>Open <a href="https://calendar.google.com/calendar/u/0/r/settings/export" target="_blank" rel="noopener">Google Calendar export</a></li>
+      <li>Hit <b>Export</b>. A .zip downloads</li>
+      <li>Drop it anywhere on this page</li>
+    </ol>
+    <p class="privacy">Everything runs in your browser. Your calendar never leaves this page.</p>
+    <p class="err" id="err" hidden></p>
+  </div>
+  <input type="file" id="file" accept=".ics,.zip,text/calendar,application/zip" multiple hidden>
+  <div class="drop" aria-hidden="true"><span>Drop it.</span></div>
+</main>
+
+<section id="setup" hidden>
+  <div class="panel">
+    <h2>Found <span id="calCount"></span></h2>
+    <p class="hint">Pick what counts. Holidays and birthdays are off by default.</p>
+    <div id="cals" class="cals"></div>
+    <h3>Year</h3>
+    <div id="years" class="years"></div>
+    <button id="go" class="btn primary big">Wrap it</button>
+    <button id="back" class="link">Use a different file</button>
+  </div>
+</section>
+
+<section id="story" hidden>
+  <div class="frame" id="frame">
+    <canvas id="bg"></canvas>
+    <div class="stage" id="stage"></div>
+    <div class="wipe" id="wipe"></div>
+    <div class="bars" id="bars"></div>
+    <div class="chrome">
+      <button id="sound" class="icon" title="Sound">♪</button>
+      <button id="close" class="icon" title="Close">✕</button>
+    </div>
+    <div class="hint-tap" id="hintTap">Tap to continue →</div>
+  </div>
+</section>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
