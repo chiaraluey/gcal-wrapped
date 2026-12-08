@@ -448,6 +448,7 @@
   addEventListener('dragover', e => e.preventDefault());
   addEventListener('drop', e => { e.preventDefault(); dragN = 0; document.body.classList.remove('dragging'); if (e.dataTransfer.files.length) readFiles([...e.dataTransfer.files]); });
   if (/[?&]demo/.test(location.search)) $('#demo').click();
+  if (window.__EMBED) { const bin = Uint8Array.from(atob(window.__EMBED), c => c.charCodeAt(0)); readFiles([new File([bin], 'calendar.zip')]).then(() => { if (!$('#setup').hidden && !$('#go').disabled) $('#go').click(); }); }
   const src = new URLSearchParams(location.search).get('src');
   if (src) fetch(src).then(r => r.blob()).then(b => readFiles([new File([b], src.split('/').pop())])).catch(() => showErr('Could not load ' + src));
   window.__wrapped = { Story };
