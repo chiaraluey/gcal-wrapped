@@ -2,6 +2,8 @@
 
 Spotify Wrapped, but for your Google Calendar. Animated story slides about your year: hours booked, your busiest day, peak hour, top people, top genres, back-to-back streaks, habits, and a calendar personality, plus a shareable image.
 
+**Try it:** https://chiaraluey.github.io/gcal-wrapped/
+
 Everything runs in the browser. Your calendar file is never uploaded anywhere.
 
 ## Use it
